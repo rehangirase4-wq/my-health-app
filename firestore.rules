@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidVitalLog() {
+      return hasRequiredFields(['hr', 'temp', 'spo2', 'ecg', 'glucose', 'timestamp']) &&
+             hasOnlyAllowedFields(['hr', 'temp', 'spo2', 'ecg', 'glucose', 'timestamp']) &&
+             request.resource.data.hr is number &&
+             request.resource.data.temp is number &&
+             request.resource.data.spo2 is number &&
+             request.resource.data.ecg is number &&
+             request.resource.data.glucose is number &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    function isValidDrugDeliveryLog() {
+      return hasRequiredFields(['drugName', 'dosage', 'type', 'timestamp']) &&
+             hasOnlyAllowedFields(['drugName', 'dosage', 'type', 'timestamp']) &&
+             request.resource.data.drugName is string &&
+             request.resource.data.drugName.size() > 0 &&
+             request.resource.data.drugName.size() <= 100 &&
+             request.resource.data.dosage is number &&
+             request.resource.data.dosage > 0 &&
+             request.resource.data.dosage <= 50 &&
+             request.resource.data.type in ['auto', 'manual'] &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    function isValidCycleLog() {
+      return hasRequiredFields(['symptom', 'timestamp']) &&
+             hasOnlyAllowedFields(['symptom', 'timestamp']) &&
+             request.resource.data.symptom is string &&
+             request.resource.data.symptom.size() > 0 &&
+             request.resource.data.symptom.size() <= 500 &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    function isValidSosAlertLog() {
+      return hasRequiredFields(['type', 'latitude', 'longitude', 'timestamp']) &&
+             hasOnlyAllowedFields(['type', 'latitude', 'longitude', 'timestamp']) &&
+             request.resource.data.type in ['auto', 'manual'] &&
+             request.resource.data.latitude is number &&
+             request.resource.data.longitude is number &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    function isValidMedicineLog() {
+      return hasRequiredFields(['name', 'dosage', 'timestamp']) &&
+             request.resource.data.name is string &&
+             request.resource.data.name.size() > 0 &&
+             request.resource.data.name.size() <= 100 &&
+             request.resource.data.dosage is string &&
+             request.resource.data.dosage.size() > 0 &&
+             request.resource.data.dosage.size() <= 50 &&
+             (!('notes' in request.resource.data) || (request.resource.data.notes is string && request.resource.data.notes.size() <= 500)) &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    function isValidPeriodConfig() {
+      return hasRequiredFields(['lastPeriodDate', 'cycleLength']) &&
+             request.resource.data.lastPeriodDate is string &&
+             request.resource.data.cycleLength is number &&
+             request.resource.data.cycleLength >= 20 &&
+             request.resource.data.cycleLength <= 45 &&
+             (!('periodLength' in request.resource.data) || (request.resource.data.periodLength is number && request.resource.data.periodLength >= 1 && request.resource.data.periodLength <= 10));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{userId} {
+      // Allow users to read their own profile (even if we don't explicitly create it yet)
+      allow read: if isOwner(userId);
+      
+      match /vitals/{vitalId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidVitalLog();
+        allow update: if false; // Vitals are immutable
+        allow delete: if isOwner(userId);
+      }
+      
+      match /drug_delivery/{deliveryId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidDrugDeliveryLog();
+        allow update: if false; // Logs are immutable
+        allow delete: if isOwner(userId);
+      }
+      
+      match /cycles/{cycleId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCycleLog();
+        allow update: if false; // Logs are immutable
+        allow delete: if isOwner(userId);
+      }
+
+      match /sos_alerts/{alertId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSosAlertLog();
+        allow update: if false; // Logs are immutable
+        allow delete: if isOwner(userId);
+      }
+
+      match /medicines/{medicineId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMedicineLog();
+        allow update: if false; // Logs are immutable
+        allow delete: if isOwner(userId);
+      }
+
+      match /config/period {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidPeriodConfig();
+      }
+    }
+  }
+}

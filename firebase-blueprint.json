@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "VitalLog": {
+      "title": "VitalLog",
+      "description": "A log of real-time vitals from the smart patch",
+      "type": "object",
+      "properties": {
+        "hr": { "type": "number", "description": "Heart rate in bpm" },
+        "temp": { "type": "number", "description": "Temperature in Celsius" },
+        "spo2": { "type": "number", "description": "Blood oxygen saturation percentage" },
+        "ecg": { "type": "number", "description": "ECG value in mV" },
+        "glucose": { "type": "number", "description": "Glucose level in mg/dL" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of log" }
+      },
+      "required": ["hr", "temp", "spo2", "ecg", "glucose", "timestamp"]
+    },
+    "DrugDeliveryLog": {
+      "title": "DrugDeliveryLog",
+      "description": "A log of drug delivery events",
+      "type": "object",
+      "properties": {
+        "drugName": { "type": "string", "description": "Name of the drug" },
+        "dosage": { "type": "number", "description": "Dosage amount in ml" },
+        "type": { "type": "string", "enum": ["auto", "manual"], "description": "Type of delivery" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of delivery" }
+      },
+      "required": ["drugName", "dosage", "type", "timestamp"]
+    },
+    "CycleLog": {
+      "title": "CycleLog",
+      "description": "A log of menstrual cycle symptoms for PCOS tracking",
+      "type": "object",
+      "properties": {
+        "symptom": { "type": "string", "description": "Symptom description" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of log" }
+      },
+      "required": ["symptom", "timestamp"]
+    },
+    "SosAlertLog": {
+      "title": "SosAlertLog",
+      "description": "A log of SOS emergency alerts with live location",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["auto", "manual"], "description": "Trigger type" },
+        "latitude": { "type": "number", "description": "GPS Latitude" },
+        "longitude": { "type": "number", "description": "GPS Longitude" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of alert" }
+      },
+      "required": ["type", "latitude", "longitude", "timestamp"]
+    },
+    "MedicineLog": {
+      "title": "MedicineLog",
+      "description": "A log of manually taken medicines",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the medicine" },
+        "dosage": { "type": "string", "description": "Dosage (e.g., 500mg, 1 tablet)" },
+        "notes": { "type": "string", "description": "Additional notes" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time taken" }
+      },
+      "required": ["name", "dosage", "timestamp"]
+    },
+    "PeriodConfig": {
+      "title": "PeriodConfig",
+      "description": "User's menstrual cycle configuration",
+      "type": "object",
+      "properties": {
+        "lastPeriodDate": { "type": "string", "description": "ISO date string of last period start" },
+        "cycleLength": { "type": "number", "description": "Average cycle length in days" },
+        "periodLength": { "type": "number", "description": "Average period duration in days" }
+      },
+      "required": ["lastPeriodDate", "cycleLength"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/config/period": {
+      "schema": { "$ref": "#/entities/PeriodConfig" },
+      "description": "User's period tracking configuration"
+    },
+    "users/{userId}/vitals/{vitalId}": {
+      "schema": { "$ref": "#/entities/VitalLog" },
+      "description": "User's vitals history"
+    },
+    "users/{userId}/drug_delivery/{deliveryId}": {
+      "schema": { "$ref": "#/entities/DrugDeliveryLog" },
+      "description": "User's drug delivery history"
+    },
+    "users/{userId}/cycles/{cycleId}": {
+      "schema": { "$ref": "#/entities/CycleLog" },
+      "description": "User's menstrual cycle and symptom logs"
+    },
+    "users/{userId}/sos_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlertLog" },
+      "description": "User's SOS emergency alerts"
+    },
+    "users/{userId}/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/MedicineLog" },
+      "description": "User's manual medicine logs"
+    }
+  }
+}

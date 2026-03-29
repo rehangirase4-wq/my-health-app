@@ -1,0 +1,8 @@
+{
+  "name": "OvaSync",
+  "description": "Smart healthcare mobile app connected to a wearable health monitoring and drug delivery patch via Bluetooth/MQTT. Features real-time vitals, PCOS tracking, AI insights, and Smart SOS with live location.",
+  "requestFramePermissions": [
+    "bluetooth",
+    "geolocation"
+  ]
+}
